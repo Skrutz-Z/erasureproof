@@ -20,6 +20,16 @@ function save(name: string, type: string, text: string) {
   URL.revokeObjectURL(url)
 }
 
+/** Hosted pages may not start downloads, so the recorded demo copies instead. */
+function CopyButton({ text }: { text: string }) {
+  const [note, setNote] = useState('Copy JSON')
+  return (
+    <button className="primary" onClick={() => {
+      navigator.clipboard.writeText(text).then(() => setNote('Copied'), () => setNote('Copying was blocked'))
+    }}>{note}</button>
+  )
+}
+
 function Check({ result, of }: { result: Verification; of: string }) {
   return (
     <div className="check" role="status">
@@ -120,7 +130,8 @@ export function CertificatePage() {
     <>
       <PageHead title="Evidence you can hand over" aside={
         <div className="row">
-          <button className="primary" onClick={() => save(`${c.certificate_id}.json`, 'application/json', JSON.stringify(c, null, 2))}>Download JSON</button>
+          {RECORDED ? <CopyButton text={JSON.stringify(c, null, 2)} />
+            : <button className="primary" onClick={() => save(`${c.certificate_id}.json`, 'application/json', JSON.stringify(c, null, 2))}>Download JSON</button>}
           <button disabled={RECORDED} title={RECORDED ? 'Needs the local backend.' : undefined} onClick={() => void print()}>Open printable version</button>
           {request.stage === 'verified' && <button disabled={busy} onClick={() => void act('certificate')}>Issue an updated certificate</button>}
         </div>

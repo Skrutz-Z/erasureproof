@@ -29,6 +29,12 @@ FRONTEND = ROOT / "frontend"
 OUT = FRONTEND / "dist-recorded"
 FACTS = ["maya-cardiology", "maya-hardship"]
 KEPT = "maya-travel"
+SEARCH = (
+    '<meta name="claude:search" content="Interactive recorded demo of ErasureProof, which tests '
+    "whether an AI agent really forgot someone. Follow a guided deletion request through lineage, "
+    "a source-only delete that leaks, a full deletion plan, probes and a signed certificate. "
+    'White panels on pale teal with a dark side menu. All data is synthetic.">'
+)
 
 
 class Recorder:
@@ -134,6 +140,7 @@ def pack(recording: dict[str, object]) -> Path:
     svg = base64.b64encode((OUT / "favicon.svg").read_bytes()).decode()
     html = html.replace(script.group(0), "").replace(style.group(0), f"<style>{css}</style>")
     html = html.replace(icon.group(0), f'href="data:image/svg+xml;base64,{svg}"')
+    html = html.replace("</title>", f"</title>{SEARCH}")
     html = html.replace(
         "</body>",
         f'<script type="application/json" id="recording">{data}</script>'

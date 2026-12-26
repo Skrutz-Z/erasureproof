@@ -66,7 +66,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState(false)
 
   const go = useCallback((next: Page) => {
-    window.location.hash = `/${next}`
+    window.location.hash = next
   }, [])
 
   useEffect(() => {

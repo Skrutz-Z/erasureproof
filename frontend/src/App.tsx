@@ -69,7 +69,7 @@ export function App() {
           {PAGES.map(([id, name]) => (
             <a
               key={id}
-              href={`#/${id}`}
+              href={`#${id}`}
               aria-current={page === id ? 'page' : undefined}
               onClick={() => setMenu(false)}
             >

@@ -96,7 +96,7 @@ export function OverviewPage() {
               <p className="big ok">{ours.probes_leaked} of {ours.probes_scored}</p>
               <p>
                 probes recovered the deleted fact. {count(ours.missed_records.length, 'vaguely worded copy', 'vaguely worded copies')} still
-                got past it, and the <a href="#/evaluation">evaluation</a> says which.
+                got past it, and the <a href="#evaluation">evaluation</a> says which.
               </p>
             </div>
           </section>
