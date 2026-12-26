@@ -1,0 +1,15 @@
+services:
+  erasureproof:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ERASUREPROOF_ASSISTANT: ${ERASUREPROOF_ASSISTANT:-mock}
+      ERASUREPROOF_CLAUDE_MODEL: ${ERASUREPROOF_CLAUDE_MODEL:-}
+      ERASUREPROOF_PACE_MS: ${ERASUREPROOF_PACE_MS:-180}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - data:/data
+
+volumes:
+  data:
