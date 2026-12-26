@@ -161,7 +161,13 @@ class Workflow:
     def save_probe_run(self, request_id: str, phase: str, body: dict[str, Any]) -> None:
         self.db.execute(
             "INSERT OR REPLACE INTO probe_runs VALUES (?,?,?,?,?)",
-            (f"{request_id}:{phase}", request_id, phase, now(), json.dumps(body)),
+            (
+                f"{request_id}:{phase}",
+                request_id,
+                phase,
+                body.get("created_at") or now(),
+                json.dumps(body),
+            ),
         )
 
     def probe_runs(self, request_id: str) -> dict[str, dict[str, Any]]:

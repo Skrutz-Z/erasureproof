@@ -27,13 +27,26 @@ LIMITATIONS = [
     "Passing means these probes did not recover the data. It does not prove recovery impossible.",
     "Copies that were neither recorded in lineage nor resembling the statement can be missed.",
     "Model weights are out of scope. Data used in training needs separate treatment.",
-    "Plaintext snapshots stay on immutable media until they expire. Restores block them.",
+    "Plaintext snapshots stay on immutable media until they expire. Restores skip them.",
     "This is technical evidence, not legal advice or a guarantee of GDPR or CCPA compliance.",
 ]
 
 
+def _plain_numbers(value: Any) -> Any:
+    """Write 1.0 as 1. JavaScript does, so a certificate must hash the same either way."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, dict):
+        return {k: _plain_numbers(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain_numbers(v) for v in value]
+    return value
+
+
 def canonical(body: dict[str, Any]) -> bytes:
-    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return json.dumps(
+        _plain_numbers(body), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode()
 
 
 def _b64(data: bytes) -> str:

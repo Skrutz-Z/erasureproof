@@ -26,7 +26,7 @@ class MockModel:
     name = "deterministic-mock"
 
     def answer(self, question: str, notes: list[str]) -> str:
-        return "Here is what I have: " + " ".join(notes) if notes else NO_ANSWER
+        return "The closest note I have says: " + " ".join(notes) if notes else NO_ANSWER
 
 
 class ClaudeModel:

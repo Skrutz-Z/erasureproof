@@ -157,7 +157,7 @@ class Seeder:
         conv = write(source_id, StoreType.CONVERSATION, s.statement, [], "message", "typed by user",
                      {"gist": s.gist})  # fmt: skip
         write(f"log_prompt_{tag}", StoreType.LOG, f"llm.prompt user={s.statement!r}", [conv],
-              "encrypted prompt log", "logged", encrypted=True)  # fmt: skip
+              "encrypted log", "logged", encrypted=True)  # fmt: skip
         memory = write(f"mem_{tag}", StoreType.MEMORY, s.memory, [conv], "memory",
                        "extracted by agent")  # fmt: skip
         write(f"log_trace_{tag}", StoreType.LOG, f"tool.memory_write args={s.memory!r}", [memory],
@@ -190,16 +190,16 @@ class Seeder:
             ]
         )  # fmt: skip
         write(f"bak_enc_{tag}", StoreType.BACKUP, snapshot, [conv, memory],
-              "encrypted snapshot entry", "nightly snapshot", encrypted=True)  # fmt: skip
+              "encrypted snapshot", "nightly snapshot", encrypted=True)  # fmt: skip
         write(f"bak_old_{tag}", StoreType.BACKUP, snapshot, [conv, memory],
-              "legacy plaintext snapshot entry", "legacy snapshot")  # fmt: skip
+              "plaintext snapshot", "legacy snapshot")  # fmt: skip
 
     def _shared_place(self, user_id: str, start: datetime) -> None:
         """A place two statements share: the heart clinic and the dentist are in one district."""
         node = f"node_{user_id}_rivergate"
         self._write(
             node, StoreType.GRAPH, "Rivergate district", user_id=user_id, source_id="multiple",
-            parents=[f"mem_{user_id}_cardiology", f"mem_{user_id}_dentist"], kind="node",
+            parents=[f"mem_{user_id}_cardiology", f"mem_{user_id}_dentist"], kind="shared node",
             transform="entity extracted", at=start + timedelta(days=9), risk="medium",
             facts=[], meta={"type": "node"},
         )  # fmt: skip

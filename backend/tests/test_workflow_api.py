@@ -108,8 +108,6 @@ def test_bad_input_is_refused(client):
     mixed = {"user_id": "maya", "fact_ids": ["theo-insulin"]}
     assert client.post("/api/requests", json=mixed).status_code == 409
     assert client.post("/api/requests", json={"user_id": "maya", "fact_ids": []}).status_code == 422
-    assert client.get("/../backend/pyproject.toml").status_code == 404
-    assert client.get("/%2e%2e/%2e%2e/README.md").status_code == 404
 
 
 def test_untracked_copies_appear_only_once_found(client):
@@ -147,3 +145,16 @@ def test_interrupted_job_can_be_run_again(tmp_path):
         assert again.get(f"/api/requests/{rid}").json()["job"]["status"] == "interrupted"
         assert again.post(f"/api/requests/{rid}/execute", json={}).status_code == 202
         settle(again, rid)
+
+
+def test_static_files_stay_inside_the_build_folder(tmp_path):
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("home")
+    (tmp_path / "secret.txt").write_text("secret")
+    settings = Settings(data_dir=tmp_path / "data", frontend_dist=dist, assistant_mode="mock")
+    with TestClient(create_app(settings, evaluate_on_start=False)) as c:
+        assert c.get("/").text == "home"
+        for path in ("/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt"):
+            assert "secret" not in c.get(path).text
+        assert c.get("/api/nothing").status_code == 404

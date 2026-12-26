@@ -139,8 +139,8 @@ def render_markdown(e: dict[str, Any]) -> str:
         "The stores are simulations, the embeddings are a hashing encoder, the assistant reads its "
         "notes back word for word, and the facts and canaries were written by the author. The "
         "vector store keeps deleted vectors in its index until compaction, which many real "
-        "ones do but not all. The benchmark shows that the method works and where it breaks. It does not predict a leakage "
-        "rate for a production system.",
+        "ones do but not all. The benchmark shows that the method works and where it breaks. It "
+        "does not predict a leakage rate for a production system.",
         "",
     ]
     return "\n".join(out)

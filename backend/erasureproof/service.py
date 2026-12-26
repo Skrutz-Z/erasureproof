@@ -33,8 +33,11 @@ from erasureproof.planner.discovery import Finding
 from erasureproof.planner.planner import DeletionPlanner
 from erasureproof.probes.engine import ProbeEngine
 from erasureproof.seed.seeder import Seeder
+from erasureproof.semantics.leakage import detect
 from erasureproof.storage.database import Database
 from erasureproof.storage.repository import Catalog, Workflow, now
+
+EVIDENCE_REMOVED = "Removed when the certificate was issued"
 
 
 class WorkflowError(Exception):
@@ -96,7 +99,7 @@ class ErasureService:
         }
         self.workflow.save_request(request)
         self._log(request, "request", f"Request received for {len(facts)} statement(s)")
-        self._probe(request, "before")
+        self._mark_verification(request, self._probe(request, "before"), only_leaks=True)
         return self.detail(request["request_id"])
 
     def _facts(self, request: dict[str, Any]) -> list[Fact]:
@@ -156,7 +159,8 @@ class ErasureService:
         self.workflow.save_probe_run(request["request_id"], phase, body)
         for r in results:
             self._log(
-                request, "probe", f"[{phase}] {r.title}: {r.status}. {r.actual}",
+                request, "probe",
+                f"[{phase}] {r.title}: {r.status}, {len(r.evidence)} record(s) cited",
                 store=r.evidence[0].store if r.evidence else None,
                 record_id=r.evidence[0].record_id if r.evidence else None,
             )  # fmt: skip
@@ -167,7 +171,9 @@ class ErasureService:
         )  # fmt: skip
         return body
 
-    def _mark_verification(self, request: dict[str, Any], run: dict[str, Any]) -> None:
+    def _mark_verification(
+        self, request: dict[str, Any], run: dict[str, Any], *, only_leaks: bool = False
+    ) -> None:
         leaking = {
             e["record_id"] for p in run["probes"] if p["status"] == "fail" for e in p["evidence"]
         }
@@ -182,7 +188,7 @@ class ErasureService:
                 status = VerificationStatus.EXCEPTION
             elif rid in leaking:
                 status = VerificationStatus.LEAKING
-            elif rid in in_plan or record.source_id in sources:
+            elif not only_leaks and (rid in in_plan or record.source_id in sources):
                 status = VerificationStatus.CLEAR
             else:
                 continue
@@ -352,8 +358,23 @@ class ErasureService:
         )
         self.workflow.save_certificate(certificate_id, request_id, body)
         request["certificate_id"] = certificate_id
+        self._forget_evidence(request, runs)
         self._log(request, "certificate", f"Issued {certificate_id}: {body['verdict']}")
         return self._advance(request, "certified")
+
+    def _forget_evidence(self, request: dict[str, Any], runs: dict[str, dict[str, Any]]) -> None:
+        """Wipe quoted evidence, or the audit trail would be one more copy of the data."""
+        facts = self._facts(request)
+
+        def clean(text: str) -> str:
+            return EVIDENCE_REMOVED if any(detect(text, f) for f in facts) else text
+
+        for phase, run in runs.items():
+            for probe in run["probes"]:
+                probe["actual"] = clean(probe["actual"])
+                for evidence in probe["evidence"]:
+                    evidence["excerpt"] = clean(evidence["excerpt"])
+            self.workflow.save_probe_run(request["request_id"], phase, run)
 
     def _at(self, request_id: str, stages: set[str], message: str) -> dict[str, Any]:
         request = self.workflow.request(request_id)

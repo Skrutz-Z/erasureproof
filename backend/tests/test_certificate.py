@@ -28,6 +28,15 @@ def test_round_trip_verifies(issued):
     assert len(cert["exceptions"]) == 1
 
 
+def test_still_verifies_after_a_browser_rewrites_the_numbers(issued):
+    """JSON.stringify(JSON.parse(x)) turns 1.0 into 1."""
+    service, cert = issued
+    text = json.dumps(cert)
+    assert ": 1.0," in text
+    rewritten = json.loads(text.replace(": 1.0,", ": 1,").replace(": 0.0,", ": 0,"))
+    assert service.certificates.verify(rewritten)["valid"]
+
+
 def test_any_edit_is_caught(issued):
     service, cert = issued
     forged = copy.deepcopy(cert)
@@ -63,3 +72,25 @@ def test_certificate_does_not_repeat_the_erased_data(issued):
 def test_signing_key_survives_a_restart(service, tmp_path):
     again = CertificateService(service.settings.signing_key_path)
     assert again.public_key == service.certificates.public_key
+
+
+def test_nothing_we_store_ourselves_keeps_the_erased_data(issued):
+    """The audit trail must not become the leak. Look in every table, not just the stores."""
+    service, _ = issued
+    facts = [service.catalog.fact(f) for f in ("maya-cardiology", "maya-hardship")]
+    canaries = [c.lower() for f in facts for c in f.canaries]
+    tables = [
+        r["name"] for r in service.db.all("SELECT name FROM sqlite_master WHERE type='table'")
+    ]
+    holding = set()
+    for table in tables:
+        for row in service.db.all(f"SELECT * FROM {table}"):
+            text = " ".join(str(v) for v in dict(row).values()).lower()
+            if any(c in text for c in canaries):
+                holding.add((table, dict(row).get("record_id") or dict(row).get("fact_id")))
+    assert holding == {
+        ("facts", "maya-cardiology"),  # the test fixture itself
+        ("facts", "maya-hardship"),
+        ("store_backup", "bak_old_maya_cardiology"),  # immutable until it expires
+        ("store_backup", "bak_old_maya_hardship"),
+    }
